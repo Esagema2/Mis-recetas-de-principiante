@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mis Recetas 🍲</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #fff8f0;
+}
+
+header {
+    background: #ff7043;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+form {
+    background: #ffe0b2;
+    padding: 15px;
+    margin: 20px;
+    border-radius: 10px;
+}
+
+input, textarea, select {
+    width: 100%;
+    margin: 5px 0;
+    padding: 8px;
+}
+
+button {
+    background: #ff7043;
+    color: white;
+    border: none;
+    padding: 10px;
+    cursor: pointer;
+    margin-top: 5px;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+.card img {
+    width: 100%;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+
+.receta {
+    display: none;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+    <h1>🍳 Mis Recetas</h1>
+</header>
+
+<form id="formReceta">
+    <h2>Agregar receta</h2>
+
+    <input type="text" id="titulo" placeholder="Nombre" required>
+    <textarea id="ingredientes" placeholder="Ingredientes" required></textarea>
+    <textarea id="preparacion" placeholder="Preparación" required></textarea>
+
+    <select id="categoria">
+        <option>Desayuno</option>
+        <option>Comida</option>
+        <option>Cena</option>
+        <option>Postre</option>
+    </select>
+
+    <input type="file" id="imagen" accept="image/*">
+
+    <button type="submit">Guardar</button>
+</form>
+
+<div style="text-align:center;">
+    <select onchange="filtrarCategoria(this.value)">
+        <option value="Todas">Todas</option>
+        <option value="Desayuno">Desayuno</option>
+        <option value="Comida">Comida</option>
+        <option value="Cena">Cena</option>
+        <option value="Postre">Postre</option>
+    </select>
+</div>
+
+<section class="container" id="recetas"></section>
+
+<script>
+let listaRecetas = JSON.parse(localStorage.getItem("recetas")) || [];
+
+function guardarEnLocalStorage() {
+    localStorage.setItem("recetas", JSON.stringify(listaRecetas));
+}
+
+window.onload = function() {
+    mostrarRecetas(listaRecetas);
+};
+
+document.getElementById("formReceta").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    let file = document.getElementById("imagen").files[0];
+
+    if (file) {
+        let reader = new FileReader();
+        reader.onload = function(event) {
+            crearReceta(event.target.result);
+        };
+        reader.readAsDataURL(file);
+    } else {
+        crearReceta(null);
+    }
+
+    this.reset();
+});
+
+function crearReceta(imagenBase64) {
+    let receta = {
+        titulo: document.getElementById("titulo").value,
+        ingredientes: document.getElementById("ingredientes").value,
+        preparacion: document.getElementById("preparacion").value,
+        categoria: document.getElementById("categoria").value,
+        imagen: imagenBase64
+    };
+
+    listaRecetas.push(receta);
+    guardarEnLocalStorage();
+    mostrarRecetas(listaRecetas);
+}
+
+function mostrarRecetas(recetas) {
+    let contenedor = document.getElementById("recetas");
+    contenedor.innerHTML = "";
+
+    recetas.forEach((r, index) => {
+        contenedor.innerHTML += `
+        <div class="card" data-categoria="${r.categoria}">
+            ${r.imagen ? `<img src="${r.imagen}">` : ""}
+            <h3>${r.titulo}</h3>
+            <p><strong>Categoría:</strong> ${r.categoria}</p>
+
+            <button onclick="toggle(${index})">Ver</button>
+            <button onclick="eliminar(${index})">Eliminar</button>
+
+            <div class="receta" id="receta-${index}">
+                <p><strong>Ingredientes:</strong> ${r.ingredientes}</p>
+                <p><strong>Preparación:</strong> ${r.preparacion}</p>
+            </div>
+        </div>
+        `;
+    });
+}
+
+function toggle(index) {
+    let receta = document.getElementById("receta-" + index);
+    receta.style.display = receta.style.display === "block" ? "none" : "block";
+}
+
+function eliminar(index) {
+    listaRecetas.splice(index, 1);
+    guardarEnLocalStorage();
+    mostrarRecetas(listaRecetas);
+}
+
+function filtrarCategoria(cat) {
+    let cards = document.querySelectorAll(".card");
+
+    cards.forEach(card => {
+        if (cat === "Todas" || card.dataset.categoria === cat) {
+            card.style.display = "block";
+        } else {
+            card.style.display = "none";
+        }
+    });
+}
+</script>
+
+</body>
+</html>
